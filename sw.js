@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kartennummer-ocr-android-v1';
+const CACHE_NAME = 'pushup-buddy-v1';
 const ASSETS = [
   './',
   './index.html',
@@ -6,44 +6,40 @@ const ASSETS = [
   './sw.js',
   './icon-192.png',
   './icon-512.png',
-  'https://unpkg.com/tesseract.js@v4.1.1/dist/tesseract.min.js',
-  'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js',
-  'https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js',
-  'https://docs.opencv.org/4.x/opencv.js'
+  'https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js',
+  'https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js',
+  'https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js',
+  'https://cdn.jsdelivr.net/npm/otplib@12.0.1/+esm',
+  'https://cdn.jsdelivr.net/npm/qrcode@1.5.4/+esm',
+  'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/+esm'
 ];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then(cache => cache.addAll(ASSETS))
-  );
+  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)));
   self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then(keys => Promise.all(
-      keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k))
-    ))
+    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
   );
   self.clients.claim();
 });
 
 self.addEventListener('fetch', (event) => {
   const req = event.request;
+  if (req.method !== 'GET') return;
+
   event.respondWith(
-    caches.match(req).then(cached => {
+    caches.match(req).then((cached) => {
       if (cached) return cached;
-      return fetch(req).then(res => {
-        if (req.method === 'GET') {
+      return fetch(req)
+        .then((res) => {
           const copy = res.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(req, copy));
-        }
-        return res;
-      }).catch(() => {
-        if (req.mode === 'navigate') {
-          return caches.match('./index.html');
-        }
-      });
+          caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+          return res;
+        })
+        .catch(() => (req.mode === 'navigate' ? caches.match('./index.html') : undefined));
     })
   );
 });

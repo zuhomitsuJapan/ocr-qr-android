@@ -1,230 +1,425 @@
 <!doctype html>
 <html lang="de">
 <head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
-<title>Kartennummer: OCR + Auto-Crop + QR & Code128 (Android PWA)</title>
-<link rel="manifest" href="./manifest.webmanifest">
-<meta name="theme-color" content="#0a66c2">
-<link rel="apple-touch-icon" href="./icon-192.png">
-<style>
-  :root { --b:#111; --m:#444; --g:#777; --bd:#ddd; --bg:#fafafa; --acc:#0a66c2; }
-  html,body{margin:0;padding:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial;color:var(--b);background:#fff;}
-  .wrap{max-width:1100px;margin:0 auto;padding:10px}
-  h1{font-size:1.05rem;margin:6px 0 10px}
-  .controls,.toolbar,.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-  button,.btn{padding:12px 14px;font-size:1rem;border-radius:12px;border:1px solid var(--bd);background:#fff;cursor:pointer}
-  button.primary{background:var(--acc);color:#fff;border-color:#0a5ab0}
-  button:disabled{opacity:.6;cursor:not-allowed}
-  .grid{display:grid;grid-template-columns:1fr;gap:12px;align-items:start}
-  @media(min-width:980px){ .grid{ grid-template-columns:1.1fr .9fr; } }
-  .card{border:1px solid #eee;border-radius:12px;background:var(--bg);padding:10px}
-  video{width:100%;background:#000;border-radius:12px;display:block}
-  #stage{position:relative}
-  canvas{display:block;width:100%;height:auto;border-radius:12px;background:#fff;touch-action:none}
-  #overlayCanvas{position:absolute;left:0;top:0;pointer-events:none}
-  #qrcode,#barcodeBox{min-height:220px;display:flex;align-items:center;justify-content:center}
-  a.dl{display:none;text-decoration:none;border:1px solid var(--bd);border-radius:10px;padding:10px 12px}
-  .slider{display:flex;gap:8px;align-items:center}
-  .slider input{width:180px}
-  .banner{padding:8px 10px;border:1px dashed #d9a300;background:#fff9e6;border-radius:10px;margin-bottom:10px;color:#6a5200;font-size:.95rem}
-  .sep{height:1px;background:#eee;margin:10px 0}
-  .kbd{font-family:ui-monospace,Menlo,Monaco,monospace;background:#f2f2f2;border:1px solid #e0e0e0;padding:2px 6px;border-radius:8px}
-  .pill{padding:6px 10px;border-radius:999px;background:#eef; font-size:.9rem; border:1px solid #dde;}
-</style>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+  <title>Push-Up Buddy Tracker</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <meta name="theme-color" content="#0f766e" />
+  <style>
+    :root { --bg:#f6f7fb; --card:#fff; --txt:#111827; --muted:#6b7280; --line:#e5e7eb; --brand:#0f766e; --brand2:#0d9488; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; background:var(--bg); color:var(--txt); }
+    .wrap { max-width: 980px; margin: 0 auto; padding: 14px; }
+    .card { background: var(--card); border:1px solid var(--line); border-radius: 14px; padding: 14px; margin-bottom: 12px; box-shadow: 0 1px 2px rgba(0,0,0,.03); }
+    h1,h2,h3 { margin: 0 0 10px; }
+    h1 { font-size: 1.3rem; }
+    h2 { font-size: 1.05rem; }
+    .row, .controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    input, button, select { font: inherit; }
+    input, select { padding: 10px 11px; border:1px solid var(--line); border-radius: 10px; min-height: 42px; }
+    button { border:1px solid var(--line); background:#fff; color:var(--txt); border-radius: 10px; padding: 10px 12px; min-height: 42px; cursor:pointer; }
+    button.primary { background: var(--brand); border-color: var(--brand); color:#fff; }
+    button.secondary { background: var(--brand2); border-color: var(--brand2); color:#fff; }
+    button.ghost { background:#fff; }
+    button:disabled { opacity:.5; cursor:not-allowed; }
+    .grid { display:grid; grid-template-columns: 1fr; gap: 12px; }
+    @media(min-width: 900px) { .grid { grid-template-columns: 1fr 1fr; } }
+    .muted { color:var(--muted); }
+    .counter { display:flex; align-items:center; gap:10px; }
+    .counter button { width:54px; font-size: 1.25rem; }
+    .countBox { min-width:120px; text-align:center; padding: 12px; border:1px solid var(--line); border-radius: 10px; font-size: 1.6rem; font-weight: 700; background:#f9fafb; }
+    .status { padding:8px 10px; border-radius: 10px; background:#ecfeff; border:1px solid #a5f3fc; color:#0f172a; margin-top:8px; }
+    table { width:100%; border-collapse: collapse; }
+    th, td { padding: 8px; border-bottom:1px solid var(--line); text-align:left; }
+    .hide { display:none !important; }
+    .pill { background:#ecfdf5; border:1px solid #a7f3d0; border-radius:999px; padding: 5px 10px; font-size:.88rem; }
+    .warn { background:#fff7ed; border:1px solid #fed7aa; color:#9a3412; }
+    code { background:#f3f4f6; padding:2px 6px; border-radius:6px; }
+  </style>
 </head>
 <body>
-<div class="wrap">
-  <h1>Android/Samsung: Foto/Upload → Auto-Crop → OCR (Ziffern) → QR + Code128 (Offline-PWA)</h1>
-  <div id="protoBanner" class="banner" style="display:none">
-    Für Kamera-Zugriff bitte über <b>https://</b> oder <b>http://localhost</b> öffnen (nicht <span class="kbd">file://</span>).
-    <br/>Im Chrome-Menü „<b>Zum Startbildschirm hinzufügen</b>“ installieren – danach offline nutzbar.
-  </div>
+  <div class="wrap">
+    <h1>🏋️ Push-Up Buddy Tracker</h1>
+    <p class="muted">Tägliche Push-Ups mit Freund*in messen, vergleichen und teilen – online synchronisiert.</p>
 
-  <div class="controls">
-    <button id="startCam" class="primary">Kamera starten</button>
-    <select id="cameraSelect" title="Kamera wählen"></select>
-    <button id="switchCam">Front/Back</button>
-    <button id="torchBtn">Taschenlampe: AUS</button>
-    <button id="takePhoto">Foto aufnehmen</button>
-    <label class="pill">oder</label>
-    <input id="fileInput" type="file" accept="image/*" capture="environment" />
-    <button id="clearAll">Zurücksetzen</button>
-    <button id="installBtn" title="App installieren">App installieren</button>
-  </div>
+    <div class="card warn" id="configHint">
+      <strong>Hinweis:</strong> Bitte trage in <code>firebaseConfig</code> in der Datei <code>index.html</code> deine Firebase-Daten ein.
+      Danach funktionieren Anmeldung, Cloud-Speicher und Synchronisierung.
+    </div>
 
-  <div class="grid">
-    <div class="card">
-      <label>Live-Kamera & Bild (Bereich mit Finger ziehen)</label>
-      <video id="video" autoplay playsinline muted></video>
-      <div id="stage">
-        <canvas id="photoCanvas"></canvas>
-        <canvas id="overlayCanvas"></canvas>
+    <div class="grid">
+      <div class="card" id="authCard">
+        <h2>Anmeldung</h2>
+        <div class="row">
+          <input id="email" type="email" placeholder="E-Mail" style="flex:1" />
+          <input id="password" type="password" placeholder="Passwort" style="flex:1" />
+        </div>
+        <div class="controls" style="margin-top:8px">
+          <button id="registerBtn" class="primary">Registrieren</button>
+          <button id="loginBtn" class="secondary">Einloggen</button>
+          <button id="logoutBtn" class="ghost" disabled>Logout</button>
+        </div>
+        <div class="controls" style="margin-top:8px">
+          <button id="resendMailBtn" class="ghost">Mail-Bestätigung erneut senden</button>
+        </div>
+        <div id="authStatus" class="status">Nicht eingeloggt.</div>
       </div>
-      <div class="toolbar">
-        <div class="slider"><label for="contrast">Kontrast</label><input id="contrast" type="range" min="-50" max="100" value="35"></div>
-        <div class="slider"><label for="threshold">Schwellwert</label><input id="threshold" type="range" min="0" max="255" value="170"></div>
-        <label><input type="checkbox" id="sharpen" /> Schärfen</label>
-        <button id="applyPre">Vorverarbeiten</button>
-        <button id="autoCropBtn">Auto-Crop</button>
-        <button id="ocrBtn">OCR</button>
+
+      <div class="card" id="totpCard">
+        <h2>Google Authenticator (2FA)</h2>
+        <p class="muted">Nach E-Mail-Bestätigung kannst du 2FA aktivieren. Nutze dafür Google Authenticator.</p>
+        <div class="controls">
+          <button id="setupTotpBtn" class="primary" disabled>2FA einrichten</button>
+        </div>
+        <div id="totpSetupBox" class="hide" style="margin-top:10px">
+          <p class="muted">1) QR-Code scannen. 2) 6-stelligen Code eingeben.</p>
+          <div id="totpQr"></div>
+          <div class="row" style="margin-top:8px">
+            <input id="totpCode" inputmode="numeric" placeholder="123456" maxlength="6" />
+            <button id="verifyTotpBtn" class="secondary">2FA bestätigen</button>
+          </div>
+        </div>
+        <div id="totpLoginBox" class="hide" style="margin-top:10px">
+          <p class="muted">2FA ist aktiv. Bitte Code eingeben, um Tracker freizuschalten:</p>
+          <div class="row">
+            <input id="totpLoginCode" inputmode="numeric" placeholder="123456" maxlength="6" />
+            <button id="unlockBtn" class="secondary">Freischalten</button>
+          </div>
+        </div>
       </div>
     </div>
 
-    <div class="card">
-      <label>Erkannte Kartennummer</label>
-      <input id="resultField" type="text" inputmode="numeric" pattern="\d*" placeholder="Erkannte Ziffern erscheinen hier" />
-      <div class="sep"></div>
-      <div class="row">
-        <button id="genQR" class="primary">QR generieren</button>
-        <a id="downloadQR" class="dl" download="kartennummer_qr.png">QR herunterladen</a>
+    <div class="card hide" id="trackerCard">
+      <div class="row" style="justify-content:space-between">
+        <h2>Dein Tages-Tracker</h2>
+        <span class="pill" id="userPill">-</span>
       </div>
-      <div id="qrcode"></div>
-      <div class="sep"></div>
-      <div class="row">
-        <button id="genBarcode" class="primary">Code128 generieren</button>
-        <a id="downloadBC" class="dl" download="kartennummer_code128.png">Barcode herunterladen</a>
+      <div class="row" style="margin-bottom:8px">
+        <label for="dateInput">Datum:</label>
+        <input id="dateInput" type="date" />
       </div>
-      <div id="barcodeBox"><svg id="barcodeSVG"></svg></div>
+      <div class="counter">
+        <button id="minusBtn" aria-label="Minus">−</button>
+        <div id="countView" class="countBox">0</div>
+        <button id="plusBtn" aria-label="Plus">+</button>
+        <button id="saveBtn" class="primary">Speichern</button>
+      </div>
+      <div class="controls" style="margin-top:10px">
+        <button id="progressBtn" class="secondary">Täglicher Fortschritt</button>
+        <button id="exportBtn" class="ghost">Export in Excel</button>
+        <button id="shareSmsBtn" class="ghost">Teilen via SMS</button>
+        <button id="shareWaBtn" class="ghost">Teilen via WhatsApp</button>
+      </div>
+      <div id="trackerStatus" class="status">Bereit.</div>
+    </div>
+
+    <div class="card hide" id="boardCard">
+      <h2>Gemeinsamer Fortschritt (alle Nutzer)</h2>
+      <p class="muted">Jeder sieht den Fortschritt des anderen für das ausgewählte Datum.</p>
+      <table>
+        <thead><tr><th>E-Mail</th><th>Push-Ups</th><th>Aktualisiert</th></tr></thead>
+        <tbody id="boardBody"></tbody>
+      </table>
     </div>
   </div>
-</div>
 
-<!-- Libraries -->
-<script src="https://unpkg.com/tesseract.js@v4.1.1/dist/tesseract.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
-<script async src="https://docs.opencv.org/4.x/opencv.js" onload="cvReady()"></script>
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js';
+    import {
+      getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut,
+      sendEmailVerification, onAuthStateChanged
+    } from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js';
+    import {
+      getFirestore, doc, getDoc, setDoc, updateDoc, serverTimestamp,
+      collection, query, where, onSnapshot, orderBy, getDocs
+    } from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js';
+    import { authenticator } from 'https://cdn.jsdelivr.net/npm/otplib@12.0.1/+esm';
+    import QRCode from 'https://cdn.jsdelivr.net/npm/qrcode@1.5.4/+esm';
+    import * as XLSX from 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/+esm';
 
-<script>
-// PWA registration
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch(console.error);
-  });
-}
-// Install prompt
-let deferredPrompt;
-const installBtn = document.getElementById('installBtn');
-installBtn.style.display = 'none';
-window.addEventListener('beforeinstallprompt', (e) => {
-  e.preventDefault();
-  deferredPrompt = e;
-  installBtn.style.display = 'inline-block';
-});
-installBtn.addEventListener('click', async () => {
-  if (!deferredPrompt) return;
-  deferredPrompt.prompt();
-  await deferredPrompt.userChoice;
-  deferredPrompt = null;
-  installBtn.style.display = 'none';
-});
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(console.error));
+    }
 
-if (location.protocol === 'file:') document.getElementById('protoBanner').style.display = 'block';
+    const firebaseConfig = {
+      apiKey: 'YOUR_API_KEY',
+      authDomain: 'YOUR_PROJECT.firebaseapp.com',
+      projectId: 'YOUR_PROJECT_ID',
+      storageBucket: 'YOUR_PROJECT.appspot.com',
+      messagingSenderId: 'YOUR_SENDER_ID',
+      appId: 'YOUR_APP_ID'
+    };
 
-const video=document.getElementById('video'),photoCanvas=document.getElementById('photoCanvas'),
-overlayCanvas=document.getElementById('overlayCanvas'),photoCtx=photoCanvas.getContext('2d'),
-overlayCtx=overlayCanvas.getContext('2d'),startCamBtn=document.getElementById('startCam'),
-takePhotoBtn=document.getElementById('takePhoto'),cameraSelect=document.getElementById('cameraSelect'),
-fileInput=document.getElementById('fileInput'),clearBtn=document.getElementById('clearAll'),
-autoCropBtn=document.getElementById('autoCropBtn'),ocrBtn=document.getElementById('ocrBtn'),
-resultField=document.getElementById('resultField'),genQRBtn=document.getElementById('genQR'),
-qrcodeDiv=document.getElementById('qrcode'),downloadQR=document.getElementById('downloadQR'),
-genBCBtn=document.getElementById('genBarcode'),barcodeSVG=document.getElementById('barcodeSVG'),
-downloadBC=document.getElementById('downloadBC'),contrast=document.getElementById('contrast'),
-threshold=document.getElementById('threshold'),sharpen=document.getElementById('sharpen'),
-applyPre=document.getElementById('applyPre'),switchCamBtn=document.getElementById('switchCam'),
-torchBtn=document.getElementById('torchBtn');
-let stream=null,track=null,selecting=false,selStart=null,selRect=null,cvReadyFlag=false;
-let usingFront = false;
-function cvReady(){cv['onRuntimeInitialized']=()=>{cvReadyFlag=true;};}
-function setCanvasSize(w,h){photoCanvas.width=w;photoCanvas.height=h;overlayCanvas.width=w;overlayCanvas.height=h;}
-async function populateCameras(selId=null){const devs=await navigator.mediaDevices.enumerateDevices();const vids=devs.filter(d=>d.kind==='videoinput');cameraSelect.innerHTML='';vids.forEach((d,i)=>{const o=document.createElement('option');o.value=d.deviceId;o.textContent=d.label||`Kamera ${i+1}`;cameraSelect.appendChild(o);});if(selId&&vids.some(v=>v.deviceId===selId))cameraSelect.value=selId;}
-async function startCamera(devId=null){try{if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}
-const base = devId? { deviceId:{exact:devId} } : { facingMode: { exact: usingFront ? 'user' : 'environment' } };
-const c={ video: { ...base, width:{ideal:1920}, height:{ideal:1080}, focusMode:'continuous' }, audio:false };
-stream=await navigator.mediaDevices.getUserMedia(c);video.srcObject=stream;
-await new Promise(res=>{const done=()=>res();if (video.readyState>=2) return res(); video.onloadedmetadata=done;});await video.play();
-track=stream.getVideoTracks()[0];await populateCameras(track.getSettings().deviceId);setCanvasSize(video.videoWidth||1280,video.videoHeight||720);
-updateTorchUI();}catch(e){alert('Kamera konnte nicht gestartet werden. Android-Chrome Berechtigungen prüfen.');}}
-function updateTorchUI(){torchBtn.disabled=true;torchBtn.textContent='Taschenlampe: AUS';if(!track||!track.getCapabilities) return;
-const caps=track.getCapabilities();if ('torch' in caps){torchBtn.disabled=false;}}
-startCamBtn.onclick=()=>startCamera();
-cameraSelect.onchange=()=>startCamera(cameraSelect.value);
-switchCamBtn.onclick=async()=>{usingFront=!usingFront;await startCamera();};
-torchBtn.onclick=async()=>{if(!track||!track.applyConstraints) return;const settings=track.getSettings();const caps=track.getCapabilities();
-if(!('torch' in caps)) { alert('Taschenlampe wird von dieser Kamera nicht unterstützt.'); return; }
-const enable = torchBtn.textContent.includes('AUS');try{await track.applyConstraints({ advanced:[{ torch: enable }] });torchBtn.textContent = enable ? 'Taschenlampe: EIN' : 'Taschenlampe: AUS';}catch(e){alert('Torch konnte nicht gesetzt werden. Evtl. nicht unterstützt.');}};
+    const isConfigSet = !Object.values(firebaseConfig).some(v => String(v).includes('YOUR_'));
+    document.getElementById('configHint').classList.toggle('hide', isConfigSet);
 
-async function takePhoto(){if(!stream||!track){alert('Bitte Kamera starten.');return;}
-try{const ic=new ImageCapture(track);const blob=await ic.takePhoto();const bmp=await createImageBitmap(blob,{imageOrientation:"from-image"});
-setCanvasSize(bmp.width,bmp.height);photoCtx.drawImage(bmp,0,0);}catch{setCanvasSize(video.videoWidth,video.videoHeight);
-photoCtx.drawImage(video,0,0,photoCanvas.width,photoCanvas.height);}selRect=null;drawOverlay();}
-takePhotoBtn.onclick=takePhoto;
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
 
-fileInput.onchange=async e=>{const f=e.target.files?.[0];if(!f)return;const bmp=await createImageBitmap(f,{imageOrientation:"from-image"});
-const maxW=2000;let w=bmp.width,h=bmp.height;if(w>maxW){const sc=maxW/w;w*=sc;h*=sc;}setCanvasSize(w,h);photoCtx.drawImage(bmp,0,0,w,h);}
+    const $ = (id) => document.getElementById(id);
+    const email = $('email'), password = $('password'), authStatus = $('authStatus');
+    const registerBtn = $('registerBtn'), loginBtn = $('loginBtn'), logoutBtn = $('logoutBtn'), resendMailBtn = $('resendMailBtn');
+    const setupTotpBtn = $('setupTotpBtn'), totpSetupBox = $('totpSetupBox'), totpLoginBox = $('totpLoginBox');
+    const totpQr = $('totpQr'), totpCode = $('totpCode'), verifyTotpBtn = $('verifyTotpBtn');
+    const totpLoginCode = $('totpLoginCode'), unlockBtn = $('unlockBtn');
+    const trackerCard = $('trackerCard'), boardCard = $('boardCard'), userPill = $('userPill');
+    const dateInput = $('dateInput'), minusBtn = $('minusBtn'), plusBtn = $('plusBtn'), saveBtn = $('saveBtn');
+    const countView = $('countView'), trackerStatus = $('trackerStatus'), boardBody = $('boardBody');
+    const progressBtn = $('progressBtn'), exportBtn = $('exportBtn'), shareSmsBtn = $('shareSmsBtn'), shareWaBtn = $('shareWaBtn');
 
-// Touch + Maus Auswahl
-function canvasPosClient(x,y){const r=photoCanvas.getBoundingClientRect();const sx=photoCanvas.width/r.width,sy=photoCanvas.height/r.height;return { x:Math.round((x-r.left)*sx), y:Math.round((y-r.top)*sy) };}
-photoCanvas.addEventListener('mousedown',(e)=>{selecting=true;const p=canvasPosClient(e.clientX,e.clientY);selStart=p;selRect={x:p.x,y:p.y,w:1,h:1};drawOverlay();});
-window.addEventListener('mousemove',(e)=>{if(!selecting)return;const p=canvasPosClient(e.clientX,e.clientY);selRect={x:Math.min(selStart.x,p.x),y:Math.min(selStart.y,p.y),w:Math.abs(p.x-selStart.x),h:Math.abs(p.y-selStart.y)};drawOverlay();});
-window.addEventListener('mouseup',()=>{selecting=false;});
-photoCanvas.addEventListener('touchstart',(e)=>{if(e.touches.length!==1)return;selecting=true;e.preventDefault();const t=e.touches[0];const p=canvasPosClient(t.clientX,t.clientY);selStart=p;selRect={x:p.x,y:p.y,w:1,h:1};drawOverlay();},{passive:false});
-photoCanvas.addEventListener('touchmove',(e)=>{if(!selecting||e.touches.length!==1)return;e.preventDefault();const t=e.touches[0];const p=canvasPosClient(t.clientX,t.clientY);selRect={x:Math.min(selStart.x,p.x),y:Math.min(selStart.y,p.y),w:Math.abs(p.x-selStart.x),h:Math.abs(p.y-selStart.y)};drawOverlay();},{passive:false});
-photoCanvas.addEventListener('touchend',()=>{selecting=false;},{passive:false});
+    let myCount = 0;
+    let boardRows = [];
+    let currentUser = null;
+    let boardUnsub = null;
+    let pendingTotpSecret = null;
+    let trackerUnlocked = false;
 
-function drawOverlay(){overlayCtx.clearRect(0,0,overlayCanvas.width,overlayCanvas.height);
-if(!selRect||selRect.w<3)return;overlayCtx.fillStyle='rgba(0,0,0,.35)';overlayCtx.fillRect(0,0,overlayCanvas.width,overlayCanvas.height);
-overlayCtx.clearRect(selRect.x,selRect.y,selRect.w,selRect.h);overlayCtx.strokeStyle='#00c277';overlayCtx.lineWidth=2;overlayCtx.strokeRect(selRect.x,selRect.y,selRect.w,selRect.h);}
-function getRegion(){if(selRect&&selRect.w>4)return{sx:selRect.x,sy:selRect.y,sw:selRect.w,sh:selRect.h};
-const sx=0,sy=Math.round(photoCanvas.height*0.4),sw=photoCanvas.width,sh=Math.round(photoCanvas.height*0.2);return{sx,sy,sw,sh};}
+    const today = () => new Date().toISOString().slice(0,10);
+    dateInput.value = today();
 
-function preprocessRegion(){const{sx,sy,sw,sh}=getRegion();const tmp=document.createElement('canvas');tmp.width=sw*2;tmp.height=sh*2;
-const tctx=tmp.getContext('2d');tctx.drawImage(photoCanvas,sx,sy,sw,sh,0,0,tmp.width,tmp.height);
-let img=tctx.getImageData(0,0,tmp.width,tmp.height),d=img.data;const c=Number(contrast.value);const factor=(259*(c+255))/(255*(259-c));
-for(let i=0;i<d.length;i+=4){let gray=0.2126*d[i]+0.7152*d[i+1]+0.0722*d[i+2];gray=factor*(gray-128)+128;d[i]=d[i+1]=d[i+2]=gray;}
-tctx.putImageData(img,0,0);const th=Number(threshold.value);img=tctx.getImageData(0,0,tmp.width,tmp.height);d=img.data;
-for(let i=0;i<d.length;i+=4){const v=d[i]<th?0:255;d[i]=d[i+1]=d[i+2]=v;d[i+3]=255;}tctx.putImageData(img,0,0);return{canvas:tmp,region:{sx,sy,sw,sh}};}
-applyPre.onclick=()=>preprocessRegion()&&alert('Vorverarbeitung angewendet.');
+    function showStatus(msg) { trackerStatus.textContent = msg; }
+    function setAuthStatus(msg) { authStatus.textContent = msg; }
+    function setCount(v) { myCount = Math.max(0, Number(v || 0)); countView.textContent = myCount; }
+    function entryId(date, uid) { return `${date}_${uid}`; }
 
-function autoCropFallback(prep){
-  const src=prep.canvas;const w=src.width,h=src.height;const ctx=src.getContext('2d');const img=ctx.getImageData(0,0,w,h);
-  let minX=w,minY=h,maxX=0,maxY=0;const d=img.data;
-  for(let y=0;y<h;y++){for(let x=0;x<w;x++){const i=(y*w+x)*4;const v=d[i];if(v===0){if(x<minX)minX=x;if(x>maxX)maxX=x;if(y<minY)minY=y;if(y>maxY)maxY=y;}}}
-  if(maxX<=minX || maxY<=minY){return src;}
-  const out=document.createElement('canvas');out.width=maxX-minX+2;out.height=maxY-minY+2;
-  out.getContext('2d').drawImage(src,minX,minY,out.width,out.height,0,0,out.width,out.height);return out;
-}
+    async function getUserProfile(uid) {
+      const ref = doc(db, 'users', uid);
+      const snap = await getDoc(ref);
+      return snap.exists() ? snap.data() : null;
+    }
 
-autoCropBtn.onclick=async()=>{const prep=preprocessRegion();if(!prep)return;
-if(!cvReadyFlag){ // fallback BBox basierend auf Schwarz nach Threshold
-  const out=autoCropFallback(prep); setCanvasSize(out.width,out.height); photoCtx.drawImage(out,0,0); alert('Auto-Crop (Fallback) fertig. Jetzt OCR.');
-  return;
-}
-let src=cv.imread(prep.canvas),gray=new cv.Mat();cv.cvtColor(src,gray,cv.COLOR_RGBA2GRAY,0);cv.Canny(gray,gray,50,150);
-let contours=new cv.MatVector(),hier=new cv.Mat();cv.findContours(gray,contours,hier,cv.RETR_EXTERNAL,cv.CHAIN_APPROX_SIMPLE);
-let best=null,area=0;for(let i=0;i<contours.size();i++){const cnt=contours.get(i);const a=cv.contourArea(cnt);if(a>area){area=a;best=cnt;}}
-if(!best){alert('Kein Bereich gefunden.'); src.delete();gray.delete();contours.delete();hier.delete(); return;}
-const rect=cv.boundingRect(best);const roi=src.roi(rect);const out=document.createElement('canvas');out.width=roi.cols;out.height=roi.rows;cv.imshow(out,roi);
-setCanvasSize(out.width,out.height);photoCtx.drawImage(out,0,0);alert('Auto-Crop fertig. Jetzt OCR.');
-src.delete();gray.delete();contours.delete();hier.delete();};
+    async function ensureUserProfile(user) {
+      const ref = doc(db, 'users', user.uid);
+      const snap = await getDoc(ref);
+      if (!snap.exists()) {
+        await setDoc(ref, {
+          email: user.email || '',
+          totpEnabled: false,
+          totpSecret: '',
+          createdAt: serverTimestamp()
+        });
+      }
+    }
 
-ocrBtn.onclick=async()=>{const prep=preprocessRegion();if(!prep)return;const tmp=prep.canvas;ocrBtn.disabled=true;const old=ocrBtn.textContent;ocrBtn.textContent='OCR läuft…';
-const {createWorker}=Tesseract;const worker=createWorker();await worker.load();await worker.loadLanguage('eng');await worker.initialize('eng');
-await worker.setParameters({tessedit_char_whitelist:'0123456789',tessedit_pageseg_mode:'7'});const {data:{text}}=await worker.recognize(tmp.toDataURL('image/png'));
-await worker.terminate();ocrBtn.disabled=false;ocrBtn.textContent=old;const m=text.match(/\d+/g);resultField.value=m?m.reduce((a,b)=>a.length>=b.length?a:b,''):"";};
+    function resetTrackerUI() {
+      trackerCard.classList.add('hide');
+      boardCard.classList.add('hide');
+      totpSetupBox.classList.add('hide');
+      totpLoginBox.classList.add('hide');
+      setupTotpBtn.disabled = true;
+      trackerUnlocked = false;
+      if (boardUnsub) { boardUnsub(); boardUnsub = null; }
+      boardRows = [];
+      boardBody.innerHTML = '';
+      setCount(0);
+    }
 
-genQRBtn.onclick=()=>{const v=resultField.value.trim();if(!v){alert('Keine Nummer.');return;}qrcodeDiv.innerHTML='';
-new QRCode(qrcodeDiv,{text:v,width:280,height:280});setTimeout(()=>{const c=qrcodeDiv.querySelector('canvas');if(c){downloadQR.href=c.toDataURL('image/png');downloadQR.style.display='inline-block';}},200);}
-genBCBtn.onclick=()=>{const v=resultField.value.trim();if(!v){alert('Keine Nummer.');return;}JsBarcode(barcodeSVG,v,{format:"CODE128",width:2,height:80,displayValue:true});
-const xml=new XMLSerializer().serializeToString(barcodeSVG);const imgsrc='data:image/svg+xml;base64,'+btoa(unescape(encodeURIComponent(xml)));const img=new Image();
-img.onload=function(){const c=document.createElement('canvas');c.width=img.width*2;c.height=img.height*2;const ctx=c.getContext('2d');
-ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);downloadBC.href=c.toDataURL('image/png');downloadBC.style.display='inline-block';};img.src=imgsrc;};
+    async function loadMyCount() {
+      if (!currentUser) return;
+      const id = entryId(dateInput.value, currentUser.uid);
+      const snap = await getDoc(doc(db, 'entries', id));
+      setCount(snap.exists() ? snap.data().count || 0 : 0);
+    }
 
-clearBtn.onclick=()=>{if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}fileInput.value='';resultField.value='';qrcodeDiv.innerHTML='';barcodeSVG.innerHTML='';
-downloadQR.style.display='none';downloadBC.style.display='none';setCanvasSize(720,480);}
-setCanvasSize(720,480);
-</script>
+    function startBoardSubscription() {
+      if (boardUnsub) boardUnsub();
+      const qy = query(collection(db, 'entries'), where('date', '==', dateInput.value), orderBy('updatedAt', 'desc'));
+      boardUnsub = onSnapshot(qy, (snap) => {
+        boardRows = snap.docs.map(d => d.data());
+        boardBody.innerHTML = '';
+        if (boardRows.length === 0) {
+          boardBody.innerHTML = '<tr><td colspan="3" class="muted">Noch keine Einträge.</td></tr>';
+          return;
+        }
+        for (const row of boardRows) {
+          const tr = document.createElement('tr');
+          const upd = row.updatedAt?.toDate ? row.updatedAt.toDate().toLocaleString('de-DE') : '-';
+          tr.innerHTML = `<td>${row.email || row.uid}</td><td><strong>${row.count ?? 0}</strong></td><td>${upd}</td>`;
+          boardBody.appendChild(tr);
+        }
+      });
+    }
+
+    async function unlockTracker() {
+      trackerUnlocked = true;
+      trackerCard.classList.remove('hide');
+      boardCard.classList.remove('hide');
+      totpLoginBox.classList.add('hide');
+      await loadMyCount();
+      startBoardSubscription();
+      showStatus('Tracker freigeschaltet.');
+    }
+
+    registerBtn.onclick = async () => {
+      try {
+        const cred = await createUserWithEmailAndPassword(auth, email.value.trim(), password.value);
+        await sendEmailVerification(cred.user);
+        await ensureUserProfile(cred.user);
+        setAuthStatus('Registriert. Bitte E-Mail bestätigen und dann einloggen.');
+      } catch (e) {
+        setAuthStatus(`Fehler: ${e.message}`);
+      }
+    };
+
+    loginBtn.onclick = async () => {
+      try {
+        const cred = await signInWithEmailAndPassword(auth, email.value.trim(), password.value);
+        await cred.user.reload();
+        if (!cred.user.emailVerified) {
+          setAuthStatus('Bitte zuerst E-Mail-Adresse bestätigen.');
+          await signOut(auth);
+          return;
+        }
+        setAuthStatus('Erfolgreich eingeloggt.');
+      } catch (e) {
+        setAuthStatus(`Fehler: ${e.message}`);
+      }
+    };
+
+    logoutBtn.onclick = async () => {
+      await signOut(auth);
+      setAuthStatus('Abgemeldet.');
+    };
+
+    resendMailBtn.onclick = async () => {
+      const user = auth.currentUser;
+      if (!user) return setAuthStatus('Bitte zuerst einloggen/registrieren.');
+      try {
+        await sendEmailVerification(user);
+        setAuthStatus('Bestätigungs-E-Mail wurde gesendet.');
+      } catch (e) {
+        setAuthStatus(`Fehler: ${e.message}`);
+      }
+    };
+
+    setupTotpBtn.onclick = async () => {
+      if (!currentUser) return;
+      pendingTotpSecret = authenticator.generateSecret();
+      const issuer = encodeURIComponent('PushUpBuddy');
+      const label = encodeURIComponent(currentUser.email || currentUser.uid);
+      const uri = `otpauth://totp/${issuer}:${label}?secret=${pendingTotpSecret}&issuer=${issuer}&algorithm=SHA1&digits=6&period=30`;
+      totpQr.innerHTML = '';
+      const canvas = document.createElement('canvas');
+      totpQr.appendChild(canvas);
+      await QRCode.toCanvas(canvas, uri, { width: 220 });
+      totpSetupBox.classList.remove('hide');
+      showStatus('QR erstellt. Bitte mit Google Authenticator scannen.');
+    };
+
+    verifyTotpBtn.onclick = async () => {
+      if (!currentUser || !pendingTotpSecret) return;
+      const ok = authenticator.verify({ token: totpCode.value.trim(), secret: pendingTotpSecret });
+      if (!ok) return showStatus('Ungültiger 2FA-Code.');
+      await updateDoc(doc(db, 'users', currentUser.uid), { totpEnabled: true, totpSecret: pendingTotpSecret });
+      pendingTotpSecret = null;
+      totpSetupBox.classList.add('hide');
+      showStatus('2FA erfolgreich aktiviert.');
+    };
+
+    unlockBtn.onclick = async () => {
+      if (!currentUser) return;
+      const profile = await getUserProfile(currentUser.uid);
+      if (!profile?.totpEnabled) return unlockTracker();
+      const ok = authenticator.verify({ token: totpLoginCode.value.trim(), secret: profile.totpSecret });
+      if (!ok) return showStatus('2FA-Code falsch.');
+      await unlockTracker();
+    };
+
+    plusBtn.onclick = () => setCount(myCount + 1);
+    minusBtn.onclick = () => setCount(myCount - 1);
+
+    saveBtn.onclick = async () => {
+      if (!currentUser || !trackerUnlocked) return;
+      const id = entryId(dateInput.value, currentUser.uid);
+      await setDoc(doc(db, 'entries', id), {
+        uid: currentUser.uid,
+        email: currentUser.email || '',
+        date: dateInput.value,
+        count: myCount,
+        updatedAt: serverTimestamp()
+      }, { merge: true });
+      showStatus(`Gespeichert: ${myCount} Push-Ups für ${dateInput.value}.`);
+    };
+
+    dateInput.onchange = async () => {
+      if (!trackerUnlocked) return;
+      await loadMyCount();
+      startBoardSubscription();
+    };
+
+    progressBtn.onclick = async () => {
+      if (!currentUser || !trackerUnlocked) return;
+      const d = new Date(dateInput.value);
+      const yesterdayDate = new Date(d.getTime() - 86400000).toISOString().slice(0,10);
+      const yId = entryId(yesterdayDate, currentUser.uid);
+      const ySnap = await getDoc(doc(db, 'entries', yId));
+      const yCount = ySnap.exists() ? (ySnap.data().count || 0) : 0;
+      const diff = myCount - yCount;
+      const sign = diff >= 0 ? '+' : '';
+      showStatus(`Fortschritt: Heute (${myCount}) vs. ${yesterdayDate} (${yCount}) => ${sign}${diff}`);
+    };
+
+    exportBtn.onclick = () => {
+      if (boardRows.length === 0) return showStatus('Keine Daten zum Exportieren.');
+      const data = boardRows.map(r => ({
+        Datum: r.date,
+        EMail: r.email,
+        PushUps: r.count,
+        Aktualisiert: r.updatedAt?.toDate ? r.updatedAt.toDate().toLocaleString('de-DE') : ''
+      }));
+      const ws = XLSX.utils.json_to_sheet(data);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'PushUps');
+      XLSX.writeFile(wb, `pushup-tracker-${dateInput.value}.xlsx`);
+      showStatus('Excel-Export erstellt.');
+    };
+
+    function shareText() {
+      const me = currentUser?.email || 'Ich';
+      const top = boardRows[0] ? `${boardRows[0].email}: ${boardRows[0].count}` : 'Noch keine Rangliste';
+      return `Push-Up Tracker (${dateInput.value})%0A${me}: ${myCount} Push-Ups%0ATop: ${top}`;
+    }
+
+    shareSmsBtn.onclick = () => {
+      window.open(`sms:?body=${shareText()}`, '_blank');
+    };
+
+    shareWaBtn.onclick = () => {
+      window.open(`https://wa.me/?text=${shareText()}`, '_blank');
+    };
+
+    onAuthStateChanged(auth, async (user) => {
+      resetTrackerUI();
+      currentUser = user;
+      if (!user) {
+        logoutBtn.disabled = true;
+        userPill.textContent = '-';
+        return;
+      }
+
+      logoutBtn.disabled = false;
+      userPill.textContent = user.email || user.uid;
+
+      await user.reload();
+      if (!user.emailVerified) {
+        setAuthStatus('Eingeloggt, aber E-Mail noch nicht bestätigt.');
+        return;
+      }
+
+      await ensureUserProfile(user);
+      setupTotpBtn.disabled = false;
+
+      const profile = await getUserProfile(user.uid);
+      if (profile?.totpEnabled) {
+        totpLoginBox.classList.remove('hide');
+        setAuthStatus('E-Mail bestätigt. Bitte 2FA-Code zur Freischaltung eingeben.');
+      } else {
+        setAuthStatus('E-Mail bestätigt. Optional 2FA einrichten, danach Tracker nutzen.');
+        await unlockTracker();
+      }
+    });
+  </script>
 </body>
 </html>

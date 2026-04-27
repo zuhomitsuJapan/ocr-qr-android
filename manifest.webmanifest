@@ -1,12 +1,12 @@
 {
-  "name": "Karten OCR → QR & Code128",
-  "short_name": "Karten OCR",
+  "name": "Push-Up Buddy Tracker",
+  "short_name": "PushUpBuddy",
   "start_url": "./index.html",
   "display": "standalone",
   "scope": "./",
-  "background_color": "#ffffff",
-  "theme_color": "#0a66c2",
-  "description": "Android-optimierte PWA: Foto/Upload → Auto-Crop → OCR (Ziffern) → QR & Code128. Offline nutzbar.",
+  "background_color": "#f6f7fb",
+  "theme_color": "#0f766e",
+  "description": "Täglicher Push-Up Tracker mit Freundesvergleich, 2FA, Excel-Export und Teilen per SMS/WhatsApp.",
   "icons": [
     {
       "src": "./icon-192.png",
